@@ -57,12 +57,13 @@ export async function parseExpenseInput(
     return { ok: false, error: "split 情報が不正です", status: 400 };
   }
 
-  // payer と split 対象の全メンバーがこのグループに属しているかを 1 クエリで確認する
+  // payer と split 対象の全メンバーがこのグループの有効なメンバーかを 1 クエリで確認する。
+  // ゴミ箱のメンバーを許すと、有効な支出がゴミ箱のメンバーを参照する状態ができてしまう
   const referencedIds = Array.from(
     new Set([cleanPayerId, ...splits.map((s) => s.memberId)])
   );
   const members = await prisma.member.findMany({
-    where: { groupId, id: { in: referencedIds } },
+    where: { groupId, deletedAt: null, id: { in: referencedIds } },
     select: { id: true },
   });
   if (members.length !== referencedIds.length) {

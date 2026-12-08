@@ -4,7 +4,7 @@ import { parseExpenseInput } from "@/lib/expense-input";
 import { requireOpenGroup } from "@/lib/group-guard";
 
 /**
- * 支出が URL の groupId に属していることを確認する。
+ * 有効な（ゴミ箱に入っていない）支出が URL の groupId に属していることを確認する。
  *
  * これを確認しないと、expense の ID だけを知っていれば
  * 他グループの支出を削除・改ざんできてしまう（IDOR）。
@@ -12,7 +12,7 @@ import { requireOpenGroup } from "@/lib/group-guard";
  */
 async function findExpenseInGroup(groupId: string, expenseId: string) {
   return prisma.expense.findFirst({
-    where: { id: expenseId, groupId },
+    where: { id: expenseId, groupId, deletedAt: null },
     select: { id: true },
   });
 }
@@ -31,11 +31,11 @@ export async function DELETE(
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
 
-  // split を消してから expense を消す。途中で失敗して split だけ残らないよう 1 トランザクションにする
-  await prisma.$transaction([
-    prisma.expenseSplit.deleteMany({ where: { expenseId } }),
-    prisma.expense.delete({ where: { id: expenseId } }),
-  ]);
+  // 完全には消さずゴミ箱に入れる。分担の内訳も残すので、戻せば元どおりになる
+  await prisma.expense.update({
+    where: { id: expenseId },
+    data: { deletedAt: new Date() },
+  });
 
   return NextResponse.json({ ok: true });
 }

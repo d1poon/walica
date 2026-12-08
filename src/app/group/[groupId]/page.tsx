@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { calcSettlement } from "@/lib/settlement";
 import { PokemonAvatar } from "@/components/PokemonAvatar";
 import { PokemonDexModal } from "@/components/PokemonDexModal";
+import { TrashPanel } from "@/components/TrashPanel";
 
 type Member = { id: string; name: string; pokemonId: number };
 type ExpenseSplit = { memberId: string; amount: number };
@@ -21,6 +22,8 @@ type GroupData = {
   closedAt: string | null;
   members: Member[];
   expenses: Expense[];
+  trashedMembers: (Member & { deletedAt: string })[];
+  trashedExpenses: (Expense & { deletedAt: string })[];
 };
 
 export default function GroupPage() {
@@ -205,6 +208,15 @@ export default function GroupPage() {
     if (!res.ok && res.status !== 404) {
       alert("削除に失敗しました。もう一度お試しください。");
       return;
+    }
+    fetchGroup();
+  }
+
+  async function restoreFromTrash(kind: "expenses" | "members", id: string) {
+    const res = await fetch(`/api/groups/${groupId}/${kind}/${id}/restore`, { method: "POST" });
+    // 404 は期限切れか、他のメンバーが先に戻した場合。どちらも再取得すれば最新になる
+    if (!res.ok && res.status !== 404) {
+      alert("元に戻せませんでした。もう一度お試しください。");
     }
     fetchGroup();
   }
@@ -569,6 +581,16 @@ export default function GroupPage() {
                 </div>
               </div>
             ))
+          )}
+
+          {/* 精算済みのグループは変更できないのでゴミ箱も出さない */}
+          {!isClosed && (
+            <TrashPanel
+              members={group.trashedMembers}
+              expenses={group.trashedExpenses}
+              onRestoreMember={(id) => restoreFromTrash("members", id)}
+              onRestoreExpense={(id) => restoreFromTrash("expenses", id)}
+            />
           )}
         </div>
       )}

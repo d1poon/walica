@@ -23,6 +23,8 @@ model Member {
   groupId      String
   group        Group          @relation(fields: [groupId], references: [id])
   createdAt    DateTime       @default(now())
+  /// ゴミ箱に入れた日時。null なら有効。30日経つと完全に削除される
+  deletedAt    DateTime?
   paidExpenses Expense[]      @relation("PaidBy")
   splits       ExpenseSplit[]
 }
@@ -36,6 +38,8 @@ model Expense {
   payerId     String
   payer       Member         @relation("PaidBy", fields: [payerId], references: [id])
   createdAt   DateTime       @default(now())
+  /// ゴミ箱に入れた日時。null なら有効。30日経つと完全に削除される
+  deletedAt   DateTime?
   splits      ExpenseSplit[]
 }
 
