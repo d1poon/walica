@@ -1,0 +1,32 @@
+# 依存パッケージの既知の脆弱性とビルドを確認する。
+# 週1回の定期実行があるため、コードを触らない期間に新しい脆弱性が公開されても失敗メールで気づける。
+name: security-check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: "0 0 * * 1" # 毎週月曜 9:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # high 以上で失敗させる。moderate 以下は Dependabot のアラートと修正 PR で拾う
+      - name: 既知の脆弱性チェック
+        run: npm audit --audit-level=high
+      # DATABASE_URL なしでビルドできることは確認済み（API ルートはビルド時に実行されない）
+      - name: ビルド
+        run: npm run build

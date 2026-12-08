@@ -1,0 +1,8 @@
+# npm の脆弱性修正 PR は「Dependabot security updates」（リポジトリ設定）で作られる。
+# ここでは CI が使う GitHub Actions 自体の更新だけを月1回確認する。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
