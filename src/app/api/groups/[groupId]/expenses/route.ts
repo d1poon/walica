@@ -1,34 +1,34 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { parseExpenseInput } from "@/lib/expense-input";
+import { requireOpenGroup } from "@/lib/group-guard";
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ groupId: string }> }
 ) {
   const { groupId } = await params;
-  const { description, amount, payerId, splitMemberIds, splitAmounts } = await request.json();
 
-  if (!description || !amount || !payerId) {
-    return NextResponse.json({ error: "missing fields" }, { status: 400 });
+  const guard = await requireOpenGroup(groupId);
+  if (!guard.ok) return guard.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }
 
-  let splits: { memberId: string; amount: number }[];
-  if (splitAmounts && Object.keys(splitAmounts).length > 0) {
-    splits = Object.entries(splitAmounts).map(([memberId, amt]) => ({
-      memberId,
-      amount: Number(amt),
-    }));
-  } else if (splitMemberIds?.length) {
-    const splitAmount = Number(amount) / splitMemberIds.length;
-    splits = splitMemberIds.map((memberId: string) => ({ memberId, amount: splitAmount }));
-  } else {
-    return NextResponse.json({ error: "missing split info" }, { status: 400 });
+  const parsed = await parseExpenseInput(groupId, body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   }
+  const { description, amount, payerId, splits } = parsed.value;
 
   const expense = await prisma.expense.create({
     data: {
       description,
-      amount: Number(amount),
+      amount,
       groupId,
       payerId,
       splits: { create: splits },
