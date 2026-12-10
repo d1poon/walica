@@ -2,8 +2,8 @@
 
 ## 前提
 
-- Neon PostgreSQL（Free プラン）。**janken アプリと同じ DB を共有している**
-  （`janken_rankings` / `janken_rooms` / `playing_with_neon` が同居）
+- Neon PostgreSQL（Free プラン）。walica 専用
+  （2026-12-11 まで janken と共有していたが、janken は削除済み）
 - Free プランの巻き戻し（PITR）は 6 時間まで。誤削除対策はアプリ側のゴミ箱（30 日）で行う
 
 ## 接続ユーザー（ロール）
@@ -13,13 +13,16 @@
 | アプリ本番 / Preview | `walica_app` | `Group` `Member` `Expense` `ExpenseSplit` の SELECT/INSERT/UPDATE/DELETE のみ | Vercel の `DATABASE_URL`（Production / Preview） |
 | マイグレーション | `neondb_owner` | 全権限 | ローカル `.env` のみ（Vercel には置かない） |
 
-`walica_app` ではテーブル作成・削除・列追加・TRUNCATE、janken のテーブルや
-`_prisma_migrations` の読み書きはすべて拒否される。
+`walica_app` ではテーブル作成・削除・列追加・TRUNCATE、`_prisma_migrations` の
+読み書きはすべて拒否される。
 
 ## 絶対にやらないこと
 
-- `prisma db push` / `prisma migrate dev` / `prisma migrate reset`
-  → schema.prisma に無い janken のテーブルを **DROP しようとする**
+- `prisma migrate dev` / `prisma migrate reset`
+  → マイグレーション履歴にずれ（失敗した記録、`Group.closedAt` の精度差）があり、
+  reset を求められて**全データが消える**おそれがある
+- `prisma db push`
+  → 履歴を残さずにスキーマを変えるので、以後の手順と食い違う
 
 ## マイグレーション手順
 
