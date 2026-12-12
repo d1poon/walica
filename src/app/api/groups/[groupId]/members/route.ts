@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomPokemonId } from "@/lib/pokemon";
 import { prisma } from "@/lib/prisma";
 import { requireOpenGroup } from "@/lib/group-guard";
 import { MAX_NAME_LENGTH, sanitizeText } from "@/lib/validation";
@@ -27,7 +28,7 @@ export async function POST(
     return NextResponse.json({ error: "name required" }, { status: 400 });
   }
 
-  const pokemonId = Math.floor(Math.random() * 151) + 1;
+  const pokemonId = randomPokemonId();
   const member = await prisma.member.create({
     data: { name, groupId, pokemonId },
   });
